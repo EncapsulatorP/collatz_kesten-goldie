@@ -1,0 +1,9 @@
+case,r,b,gauge,mode,E_M_th,E_logM_th,kappa_star_th,kappa_star_emp,Hill@0.02,gamma_shape,pareto_alpha,regime
+canonical Collatz, SSI gauge,3,1,ssi,rboi,0.5000,-0.9808,,,6.0782,2.0429,5.0286,pinned (Hill drift signals fake_pareto)
+canonical Collatz, raw gauge,3,1,raw,rboi,1.0000,-0.2877,1.0000,1.0284,1.3904,0.3468,1.2148,critical (E[M]~1, log-corrections expected)
+5x+1, SSI gauge,5,1,ssi,rboi,0.8333,-0.4700,2.7635,2.4342,2.3727,1.1912,2.2193,intermittent
+5x+1, raw gauge,5,1,raw,rboi,1.6667,0.2231,,,,nan,nan,explosive
+SSI r=6 (kappa*=1 exactly),6,1,ssi,synthetic,1.0000,-0.2877,1.0000,0.9947,1.0303,0.3698,1.0078,critical (E[M]~1, log-corrections expected)
+7x+1, SSI gauge,7,1,ssi,rboi,1.1667,-0.1335,0.3429,0.3447,0.3413,0.0634,0.3417,intermittent
+boundary: M_max=1 (no Pareto),4,1,ssi,synthetic,0.6667,-0.6931,,,5.4855,1.8807,4.5179,boundary (burst onset, no Pareto tail)
+explosive boundary,8,1,ssi,synthetic,1.3333,0.0000,,,0.0693,0.0083,0.0624,explosive

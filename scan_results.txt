@@ -1,0 +1,149 @@
+
+### canonical Collatz, SSI gauge
+RBOI scan: r=3, b=1, gauge=ssi, mode=rboi
+-----------------------------------------
+  theory:  E[M]=0.5000  E[logM]=-0.9808  M_max=0.7500  P(M>1)=0.0000  kappa*=none
+  empir.:  E[M]=0.4975  E[logM]=-0.9785  M_max=0.7500  P(M>1)=0.0000  kappa*=none  (n_K=270000)
+  Hill curve (k_frac, kappa):
+     k_frac=0.0010: 9.3820
+     k_frac=0.0020: 8.4688
+     k_frac=0.0050: 7.5644
+     k_frac=0.0100: 6.8258
+     k_frac=0.0200: 6.0782
+     k_frac=0.0500: 5.0286
+     k_frac=0.1000: 4.2237
+  Gamma fit: shape=2.0429, scale=0.9747, ll=-422973.4
+  Pareto tail (top 5%): alpha=5.0286, ll=-15109.3
+  REGIME: pinned (Hill drift signals fake_pareto)
+
+### canonical Collatz, raw gauge
+RBOI scan: r=3, b=1, gauge=raw, mode=rboi
+-----------------------------------------
+  theory:  E[M]=1.0000  E[logM]=-0.2877  M_max=1.5000  P(M>1)=0.5000  kappa*=1.0000
+  empir.:  E[M]=0.9951  E[logM]=-0.2854  M_max=1.5000  P(M>1)=0.4987  kappa*=1.0284  (n_K=270000)
+  Hill curve (k_frac, kappa):
+     k_frac=0.0010: 0.8398
+     k_frac=0.0020: 0.9051
+     k_frac=0.0050: 0.9200
+     k_frac=0.0100: 1.1982
+     k_frac=0.0200: 1.3904
+     k_frac=0.0500: 1.2148
+     k_frac=0.1000: 1.0798
+  Gamma fit: shape=0.3468, scale=188, ll=-1233048.4
+  Pareto tail (top 5%): alpha=1.2148, ll=-90147.7
+  REGIME: critical (E[M]~1, log-corrections expected)
+    note: Pareto tail alpha vs theory kappa*: rel.error = 0.215
+
+### 5x+1, SSI gauge
+RBOI scan: r=5, b=1, gauge=ssi, mode=rboi
+-----------------------------------------
+  theory:  E[M]=0.8333  E[logM]=-0.4700  M_max=1.2500  P(M>1)=0.5000  kappa*=2.7635
+  empir.:  E[M]=0.8403  E[logM]=-0.5281  M_max=1.2500  P(M>1)=0.5428  kappa*=2.4342  (n_K=360000)
+  Hill curve (k_frac, kappa):
+     k_frac=0.0010: 2.4637
+     k_frac=0.0020: 2.4695
+     k_frac=0.0050: 2.5167
+     k_frac=0.0100: 2.4741
+     k_frac=0.0200: 2.3727
+     k_frac=0.0500: 2.2193
+     k_frac=0.1000: 2.0614
+  Gamma fit: shape=1.1912, scale=4.315, ll=-946068.5
+  Pareto tail (top 5%): alpha=2.2193, ll=-60605.8
+  REGIME: intermittent
+    note: Pareto tail alpha vs theory kappa*: rel.error = 0.197
+
+### 5x+1, raw gauge
+RBOI scan: r=5, b=1, gauge=raw, mode=rboi
+-----------------------------------------
+  theory:  E[M]=1.6667  E[logM]=0.2231  M_max=2.5000  P(M>1)=0.7500  kappa*=none
+  empir.:  E[M]=1.6806  E[logM]=0.1651  M_max=2.5000  P(M>1)=0.7291  kappa*=none  (n_K=360000)
+  Hill curve (k_frac, kappa):
+     k_frac=0.0010: nan
+     k_frac=0.0020: nan
+     k_frac=0.0050: nan
+     k_frac=0.0100: nan
+     k_frac=0.0200: nan
+     k_frac=0.0500: nan
+     k_frac=0.1000: nan
+  REGIME: explosive
+
+### SSI r=6 (kappa*=1 exactly)
+RBOI scan: r=6, b=1, gauge=ssi, mode=synthetic
+----------------------------------------------
+  theory:  E[M]=1.0000  E[logM]=-0.2877  M_max=1.5000  P(M>1)=0.5000  kappa*=1.0000
+  empir.:  E[M]=1.0009  E[logM]=-0.2849  M_max=1.5000  P(M>1)=0.5003  kappa*=0.9947  (n_K=20000)
+  Hill curve (k_frac, kappa):
+     k_frac=0.0010: 1.1394
+     k_frac=0.0020: 1.0880
+     k_frac=0.0050: 1.0576
+     k_frac=0.0100: 1.0474
+     k_frac=0.0200: 1.0303
+     k_frac=0.0500: 1.0078
+     k_frac=0.1000: 0.9827
+  Gamma fit: shape=0.3698, scale=140.9, ll=-4432372.4
+  Pareto tail (top 5%): alpha=1.0078, ll=-334160.2
+  REGIME: critical (E[M]~1, log-corrections expected)
+    note: Pareto tail alpha vs theory kappa*: rel.error = 0.008
+
+### 7x+1, SSI gauge
+RBOI scan: r=7, b=1, gauge=ssi, mode=rboi
+-----------------------------------------
+  theory:  E[M]=1.1667  E[logM]=-0.1335  M_max=1.7500  P(M>1)=0.5000  kappa*=0.3429
+  empir.:  E[M]=1.1661  E[logM]=-0.1341  M_max=1.7500  P(M>1)=0.4994  kappa*=0.3447  (n_K=360000)
+  Hill curve (k_frac, kappa):
+     k_frac=0.0010: 0.5405
+     k_frac=0.0020: 0.4339
+     k_frac=0.0050: 0.3715
+     k_frac=0.0100: 0.3476
+     k_frac=0.0200: 0.3413
+     k_frac=0.0500: 0.3417
+     k_frac=0.1000: 0.3420
+  Gamma fit: shape=0.0634, scale=8.031e+08, ll=-2902862.6
+  Pareto tail (top 5%): alpha=0.3417, ll=-275202.5
+  REGIME: intermittent
+    note: Pareto tail alpha vs theory kappa*: rel.error = 0.004
+
+### boundary: M_max=1 (no Pareto)
+RBOI scan: r=4, b=1, gauge=ssi, mode=synthetic
+----------------------------------------------
+  theory:  E[M]=0.6667  E[logM]=-0.6931  M_max=1.0000  P(M>1)=0.0000  kappa*=none
+  empir.:  E[M]=0.6673  E[logM]=-0.6903  M_max=1.0000  P(M>1)=0.0000  kappa*=none  (n_K=20000)
+  Hill curve (k_frac, kappa):
+     k_frac=0.0010: 8.2208
+     k_frac=0.0020: 8.0937
+     k_frac=0.0050: 6.9624
+     k_frac=0.0100: 6.0995
+     k_frac=0.0200: 5.4855
+     k_frac=0.0500: 4.5179
+     k_frac=0.1000: 3.7533
+  Gamma fit: shape=1.8807, scale=1.595, ll=-1999656.8
+  Pareto tail (top 5%): alpha=4.5179, ll=-85392.0
+  REGIME: boundary (burst onset, no Pareto tail)
+
+### explosive boundary
+RBOI scan: r=8, b=1, gauge=ssi, mode=synthetic
+----------------------------------------------
+  theory:  E[M]=1.3333  E[logM]=0.0000  M_max=2.0000  P(M>1)=0.5000  kappa*=none
+  empir.:  E[M]=1.3346  E[logM]=0.0028  M_max=2.0000  P(M>1)=0.5003  kappa*=none  (n_K=20000)
+  Hill curve (k_frac, kappa):
+     k_frac=0.0010: 0.1390
+     k_frac=0.0020: 0.1274
+     k_frac=0.0050: 0.0852
+     k_frac=0.0100: 0.0829
+     k_frac=0.0200: 0.0693
+     k_frac=0.0500: 0.0624
+     k_frac=0.1000: 0.0572
+  Gamma fit: shape=0.0083, scale=9.416e+67, ll=-40711108.4
+  Pareto tail (top 5%): alpha=0.0624, ll=-5193959.6
+  REGIME: explosive
+
+### dependence test
+Dependence test: canonical Collatz, raw gauge dependence test
+-------------------------------------------------------------
+  true order: median=7.845  p99=550.6  max=1.792e+05  share(|Delta|>1e6)=0.0000
+  shuffled K: median p99=487.9  median max=1.329e+05  median share(|Delta|>1e6)=0.0000
+  iid empirical K: median p99=471.5  median max=3.398e+05  median share(|Delta|>1e6)=0.0000
+  shuffled K range: p99 in [426.8, 585.6]  max in [5.605e+04, 1.29e+06]
+  iid K range: p99 in [428.6, 519.8]  max in [4.716e+04, 2.524e+06]
+  ratio: shuffled median p99 / true p99 = 0.8862
+  ratio: iid median p99 / true p99 = 0.8564
