@@ -1,6 +1,6 @@
 # Enhancement Plan: rboi_kesten_scanner.py
 
-Derived from cross-reading `docs/` against the current scanner (2026-06-05).
+Derived from `docs/` against the current scanner (2026-06-05).
 
 ---
 
