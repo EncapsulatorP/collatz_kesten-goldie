@@ -557,3 +557,67 @@ The research-object is:
 }
 ]
 
+## Minimal screening ladder
+
+The cheap implementation order for representation-defined claims is now:
+
+1. `Cobham` base-change screen:
+   rerun the same representation-level predicate in multiplicatively independent
+   bases and compare whether the indicator sequence keeps any obvious structure.
+   This is heuristic, not a theorem prover.
+2. `Walnut` handoff:
+   once the claim is first-order expressible over a fixed base, export it to a
+   Walnut query and let Walnut decide it exactly.
+3. `Reparametrization` screen:
+   relabel the base alphabet and check whether the truth values move. If they
+   do, the claim is representation-defined by construction.
+4. `Surrogate / shuffle` nulls:
+   once primes or other arithmetic content block an automatic-sequence route,
+   compare the observed score against shuffle or block-shuffle surrogates.
+5. `PSLQ`:
+   only for the constant-recognition leg, and only with explicit precision /
+   coefficient budgets plus repeated-hit stability checks.
+
+The repo now includes a minimal helper script:
+
+- [`representation_screener.py`](../representation_screener.py)
+
+Example commands:
+
+```bash
+python3 representation_screener.py cobham \
+  --predicate suffix:11 \
+  --ref-base 10 \
+  --bases 2,3,5,7,12 \
+  --limit 50000
+
+python3 representation_screener.py reparam \
+  --predicate repunit \
+  --base 10 \
+  --limit 50000 \
+  --trials 12
+
+python3 representation_screener.py nulls \
+  --predicate prime \
+  --limit 200000 \
+  --score structure \
+  --mode block \
+  --block-size 128 \
+  --n-surrogates 64
+
+python3 representation_screener.py pslq \
+  --target '2*pi' \
+  --basis 1,pi \
+  --precisions 30,60,90 \
+  --maxcoeffs 10,10,10
+```
+
+Walnut handoff file example:
+
+```bash
+python3 representation_screener.py walnut \
+  --name sample_claim \
+  --base 2 \
+  --formula 'A n (n=n)'
+```
+
