@@ -687,8 +687,9 @@ def plot_regime_summary(results: list[tuple[str, ScanResult]], output_path: Path
         "intermittent": "#e45756",
         "explosive": "#79706e",
     }
-    fig, ax = plt.subplots(figsize=(8, 5.5))
+    fig, ax = plt.subplots(figsize=(10, 6.5))
     seen = set()
+    point_data: list[tuple[float, float, str]] = []
     for label, res in results:
         emp_log = res.empirical_K.get("E_logM") if res.empirical_K else float("nan")
         if not np.isfinite(emp_log):
@@ -698,15 +699,39 @@ def plot_regime_summary(results: list[tuple[str, ScanResult]], output_path: Path
         legend_label = regime if regime not in seen else None
         seen.add(regime)
         ax.scatter(res.theory["E_M"], emp_log, s=70, color=color, label=legend_label)
-        ax.annotate(label, (res.theory["E_M"], emp_log), xytext=(5, 5),
-                    textcoords="offset points", fontsize=8)
+        point_data.append((res.theory["E_M"], emp_log, label))
+
     ax.axvline(1.0, linestyle="--", color="black", linewidth=1)
     ax.axhline(0.0, linestyle=":", color="black", linewidth=1)
     ax.set_xlabel("Theory E[M]")
     ax.set_ylabel("Empirical E[log M]")
     ax.set_title("Regime map: theory mean vs empirical log drift")
     ax.grid(True, alpha=0.3)
-    ax.legend(title="Regime")
+    ax.legend(title="Regime", loc="lower right")
+
+    # Detect nearly-coincident points and spread their labels vertically
+    n = len(point_data)
+    offsets = [(5, 5)] * n
+    use_arrow = [False] * n
+    arrow_kw = dict(arrowstyle="->", color="gray", lw=0.7, mutation_scale=8)
+
+    for i in range(n):
+        for j in range(i + 1, n):
+            xi, yi, _ = point_data[i]
+            xj, yj, _ = point_data[j]
+            if abs(xi - xj) < 0.02 and abs(yi - yj) < 0.02:
+                offsets[i] = (8, 14)
+                offsets[j] = (8, -18)
+                use_arrow[i] = True
+                use_arrow[j] = True
+
+    for idx, (x, y, label) in enumerate(point_data):
+        ox, oy = offsets[idx]
+        kw: dict = dict(xytext=(ox, oy), textcoords="offset points", fontsize=8)
+        if use_arrow[idx]:
+            kw["arrowprops"] = arrow_kw
+        ax.annotate(label, (x, y), **kw)
+
     fig.tight_layout()
     fig.savefig(output_path, dpi=180)
     plt.close(fig)
