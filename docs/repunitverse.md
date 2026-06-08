@@ -612,7 +612,7 @@ python3 representation_screener.py pslq \
   --maxcoeffs 10,10,10
 ```
 
-Walnut handoff file example:
+Walnut generated file example:
 
 ```bash
 python3 representation_screener.py walnut \
