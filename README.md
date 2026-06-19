@@ -2,7 +2,7 @@
 
 Status as of 2026-05-02.
 
-This repo scans several RBOI/Collatz-type cases through the affine residual recursion
+This repo scans several RBOI/Collatz-type cases through the affine recursions
 
 $$
 \Delta_{n+1} = M_n \Delta_n + Q_n
