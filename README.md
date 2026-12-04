@@ -20,7 +20,7 @@ $$
 \Delta_{n+1} = M_n \Delta_n + Q_n
 $$
 
-with multiplier M = a · 2^−K (raw gauge: a = r; SSI gauge: a = r/2) and additive driver Q ~ Exp(1). Kesten–Goldie theory says what the stationary Δ looks like: when E[log M] < 0 and M can exceed 1, the tail is a power law x^−κ\*, and κ\* is the positive solution of E[M^κ] = 1. The scan computes κ\* exactly for the reference law K ~ Geom(1/2), measures the same quantities on real integer orbits, and labels each case with a regime. Internal names are mapped to standard ones in [docs/Dictionary.md](docs/Dictionary.md).
+with multiplier M = a · 2^−K (raw gauge: a = r; SSI gauge: a = r/2) and additive driver Q ~ Exp(1). Kesten–Goldie theory says what the stationary Δ looks like when the multipliers are independent draws: if E[log M] < 0 and M can exceed 1, the tail is a power law x^−κ\*, and κ\* is the positive solution of E[M^κ] = 1. The scan computes κ\* exactly for the iid reference law K ~ Geom(1/2) and uses it as the prediction; it then measures the same quantities on real integer orbits, whose K values are not independent, to test how far the prediction carries, and labels each case with a regime. Carrying the theorem over to integer orbits is an open modelling step ([STATUS.md](STATUS.md)). Internal names are mapped to standard ones in [docs/Dictionary.md](docs/Dictionary.md).
 
 ## Best results
 
