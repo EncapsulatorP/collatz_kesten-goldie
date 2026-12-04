@@ -88,7 +88,7 @@ Added 2026-12-04. Everything below was run on Linux with Python 3.11.18 and the 
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 python -m pip install -r requirements.txt
 
-python -m pytest -q                    # ~5 s   -> "22 passed"
+python -m pytest -q                    # ~15 s  -> "28 passed"
 python checks/verify_kappa.py          # ~15 s  -> prints the report, rewrites checks/verify_kappa_output.md
 python rboi_kesten_scanner.py          # ~25 s  -> prints the scan, rewrites scan_results.csv, scan_results.txt, plots/*.png
 ```

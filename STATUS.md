@@ -23,7 +23,7 @@ Labels: **Proved (reference)** = theorem with a reference or a complete proof in
 | Canonical Collatz SSI is pinned, light-tail | exact: M_max = 0.75, no positive root; Hill over 9 thresholds, 3 seeds | Hill moves 9.38 -> 3.29 with threshold; drift 0.550 / 0.558 / 0.619 (criterion > 0.4); Hill / u stays in 0.94-1.13, the signature of an exponential-type tail |
 | K-law total-variation gaps in the README | recomputed with the scanner's own functions (120k samples) | 0.0172 for the two canonical cases; 0.0025-0.0031 for the others |
 | `representation_screener.py` runs | `pslq --target "pi/4"`, `reparam --predicate repunit --limit 5000` | both return JSON; `pslq` finds 4x - pi = 0 |
-| Tests | `python -m pytest -q` | 22 passed in about 5 s |
+| Tests | `python -m pytest -q` | 28 passed in about 15 s |
 | Branches | `git ls-remote --heads origin` | `dev`, `qa`, `main` all exist (same commit at the start of this pass) |
 
 ## 2. Claims in results.md
