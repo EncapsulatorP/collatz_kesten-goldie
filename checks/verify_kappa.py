@@ -27,6 +27,10 @@ Usage (from the repository root):
     python checks/verify_kappa.py --quick          # reduced sample sizes (smoke run, no file written)
     python checks/verify_kappa.py --extra-seeds 2027 2028 2029
 
+Exit status: 0 when every stated value that was compared is confirmed, 1 when
+any is not (the list is printed in the summary and on stderr). Values missing
+from scan_results.csv or results.md count as not confirmed.
+
 Seeds: the replay uses seed 2026 because that is the default hard-coded in
 the scanner; --extra-seeds controls the additional independent runs.
 """
@@ -44,17 +48,19 @@ import numpy as np
 REPO = Path(__file__).resolve().parent.parent
 LOG2 = math.log(2.0)
 
-# Cases of results.md (label as in scan_results.csv, r, gauge, mode, n_samples of
-# the scanner's default grid, kappa*_theory and kappa*_emp as printed in results.md).
+# Cases: label as in scan_results.csv, r, gauge, mode, n_samples of the scanner's
+# default grid, and the name of the same case in the results.md table. No stated
+# value is kept here: the numbers of scan_results.csv and results.md are read from
+# those files at run time (load_csv, load_results_md).
 CASES = [
-    ("canonical Collatz, SSI gauge", 3, "ssi", "rboi", 300_000, None, None),
-    ("canonical Collatz, raw gauge", 3, "raw", "rboi", 300_000, 1.000, 1.028),
-    ("SSI r=6 (kappa*=1 exactly)", 6, "ssi", "synthetic", 600_000, 1.000, 0.995),
-    ("5x+1, SSI gauge", 5, "ssi", "rboi", 400_000, 2.764, 2.434),
-    ("7x+1, SSI gauge", 7, "ssi", "rboi", 400_000, 0.343, 0.345),
-    ("boundary: M_max=1 (no Pareto)", 4, "ssi", "synthetic", 400_000, None, None),
-    ("explosive boundary", 8, "ssi", "synthetic", 200_000, None, None),
-    ("5x+1, raw gauge", 5, "raw", "rboi", 400_000, None, None),
+    ("canonical Collatz, SSI gauge", 3, "ssi", "rboi", 300_000, "Canonical 3x+1, SSI gauge"),
+    ("canonical Collatz, raw gauge", 3, "raw", "rboi", 300_000, "Canonical 3x+1, raw gauge"),
+    ("SSI r=6 (kappa*=1 exactly)", 6, "ssi", "synthetic", 600_000, "SSI r=6 synthetic"),
+    ("5x+1, SSI gauge", 5, "ssi", "rboi", 400_000, "5x+1, SSI gauge"),
+    ("7x+1, SSI gauge", 7, "ssi", "rboi", 400_000, "7x+1, SSI gauge"),
+    ("boundary: M_max=1 (no Pareto)", 4, "ssi", "synthetic", 400_000, "boundary: M_max=1 (r=4 SSI)"),
+    ("explosive boundary", 8, "ssi", "synthetic", 200_000, "explosive boundary (r=8 SSI)"),
+    ("5x+1, raw gauge", 5, "raw", "rboi", 400_000, "5x+1, raw gauge"),
 ]
 
 HILL_FRACS = (0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2)
@@ -333,6 +339,113 @@ def load_csv(path: Path | None = None) -> dict:
     return out
 
 
+NONE_MARKS = {"", "-", "\u2014", "\u2013", "none", "nan"}
+
+
+def parse_stated(text):
+    """Parse a printed number. Returns None for a 'no value' mark, else
+    (value, decimals) where decimals is the number of printed decimals."""
+    t = text.strip().replace("\u2212", "-")
+    if t.lower() in NONE_MARKS:
+        return None
+    value = float(t)
+    if not math.isfinite(value):
+        return None
+    return value, (len(t.split(".", 1)[1]) if "." in t else 0)
+
+
+def load_results_md(path: Path | None = None) -> dict:
+    """Read the 'Numerical results by case' table of results.md.
+
+    Returns {case name: {"kappa_th": stated, "kappa_emp": stated}} with stated as
+    in parse_stated. A case that is not in the returned dict has no row in the file.
+    """
+    path = path or (REPO / "results.md")
+    out: dict = {}
+    if not path.exists():
+        return out
+    header = None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.lstrip().startswith("|"):
+            if header is not None and out:
+                break
+            header = None
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if header is None:
+            if "kappa*_theory" in cells and "kappa*_emp" in cells:
+                header = cells
+            continue
+        if set("".join(cells)) <= set("-: "):
+            continue
+        if len(cells) != len(header):
+            continue
+        row = dict(zip(header, cells))
+        try:
+            out[row[header[0]]] = {"kappa_th": parse_stated(row["kappa*_theory"]),
+                                   "kappa_emp": parse_stated(row["kappa*_emp"])}
+        except ValueError:
+            continue   # unreadable number: the case then counts as "no row"
+    return out
+
+
+def stated_csv(csvd: dict, label: str, key: str):
+    """Stated value of a csv field as in parse_stated, or 'missing' if the row is absent."""
+    if label not in csvd:
+        return "missing"
+    try:
+        return parse_stated(csvd[label].get(key, ""))
+    except ValueError:
+        return "missing"
+
+
+def check_value(computed, stated, source: str, what: str, label: str):
+    """Compare one computed number with one stated number.
+
+    `stated` is 'missing' (no row / unreadable), None (the source states no value)
+    or (value, decimals). Agreement means: both have no value, or the computed
+    value rounds to the stated one at the stated number of decimals.
+    Returns None when confirmed, else a one-line description.
+    """
+    comp_none = computed is None or (isinstance(computed, float) and not math.isfinite(computed))
+    head = f"{label}: {what} in {source}"
+    if stated == "missing":
+        return f"{head}: no row or unreadable value (computed {fmt(None if comp_none else computed)})"
+    if stated is None:
+        return None if comp_none else f"{head}: no value stated, computed {computed:.4f}"
+    value, dec = stated
+    if comp_none:
+        return f"{head}: stated {value:.{dec}f}, computed none"
+    if abs(computed - value) <= 0.5 * 10.0 ** (-dec) + 1e-12:
+        return None
+    return f"{head}: stated {value:.{dec}f}, computed {computed:.{max(dec, 4)}f} (diff {computed - value:+.{max(dec, 4) + 1}f})"
+
+
+def compare_exact(exact: dict, csvd: dict, resd: dict) -> list[str]:
+    """Exact kappa* of every case against scan_results.csv and results.md.
+    Returns the list of comparisons that are not confirmed (empty = all confirmed)."""
+    bad = []
+    for label, r, gauge, mode, n, res_name in CASES:
+        kap = exact[label]
+        for msg in (
+            check_value(kap, stated_csv(csvd, label, "kappa_star_th"),
+                        "scan_results.csv", "kappa*_theory", label),
+            check_value(kap, resd[res_name]["kappa_th"] if res_name in resd else "missing",
+                        "results.md", "kappa*_theory", label),
+        ):
+            if msg:
+                bad.append(msg)
+    return bad
+
+
+def stated_str(stated) -> str:
+    if stated == "missing":
+        return "missing"
+    if stated is None:
+        return "-"
+    return f"{stated[0]:.{stated[1]}f}"
+
+
 def csv_float(d: dict, key: str):
     v = d.get(key, "")
     try:
@@ -346,10 +459,13 @@ def csv_float(d: dict, key: str):
 # Main
 # ---------------------------------------------------------------------------
 
-def build_report(scale: float, extra_seeds: list[int]) -> tuple[str, dict]:
+def build_report(scale: float, extra_seeds: list[int], csv_path: Path | None = None,
+                 results_path: Path | None = None) -> tuple[str, dict]:
     out: list[str] = []
     summary: dict = {}
-    csvd = load_csv()
+    csvd = load_csv(csv_path)
+    resd = load_results_md(results_path)
+    summary["full"] = scale == 1.0
     n_of = lambda n: max(int(n * scale), 20_000)
 
     out.append("# verify_kappa output")
@@ -358,7 +474,7 @@ def build_report(scale: float, extra_seeds: list[int]) -> tuple[str, dict]:
                + ("" if scale == 1.0 else f" (sample sizes scaled by {scale})") + ".")
     out.append(f"Python {platform.python_version()}, numpy {np.__version__}. "
                "The script does not import the scanner; the scanner's numbers are read "
-               "from `scan_results.csv` and from the table in `results.md`.")
+               "from `scan_results.csv` and from the table in `results.md` at run time.")
     out.append("")
     out.append("Notation: `a` is the gauge factor (raw: a = r, SSI: a = r/2), "
                "M = a * 2^-K, K ~ Geom(1/2) on {1,2,...} for the theory columns.")
@@ -375,33 +491,31 @@ def build_report(scale: float, extra_seeds: list[int]) -> tuple[str, dict]:
     out.append("")
     rows = []
     exact = {}
-    for label, r, gauge, mode, n, k_res, k_emp_res in CASES:
+    for label, r, gauge, mode, n, res_name in CASES:
         a = gauge_factor(r, gauge)
         e_m, e_log, m_max = exact_moments(a)
         kap = kappa_geometric(a)
         exact[label] = kap
-        c = csvd.get(label, {})
-        k_csv = csv_float(c, "kappa_star_th")
+        st_csv = stated_csv(csvd, label, "kappa_star_th")
+        st_res = resd[res_name]["kappa_th"] if res_name in resd else "missing"
         resid = "-" if kap is None else f"{a ** kap - (2.0 ** (kap + 1.0) - 1.0):.1e}"
-        agree = "-"
-        if kap is None:
-            agree = "agree (none)" if (k_res is None and k_csv is None) else "differs"
-        else:
-            if k_csv is None:
-                agree = "csv value missing"
-            elif abs(k_csv - kap) <= 5e-5 + 1e-12:
-                agree = "agree to 4 d.p."
-            else:
-                agree = f"diff = {k_csv - kap:+.6f}"
+        verdict = []
+        for src, st in (("csv", st_csv), ("results.md", st_res)):
+            msg = check_value(kap, st, src, "kappa*_theory", label)
+            verdict.append(f"{src}: confirmed" if msg is None else f"{src}: NOT CONFIRMED")
         rows.append([label, f"{a:g}", fmt(e_m), fmt(e_log), fmt(m_max),
-                     "-" if k_res is None else f"{k_res:.3f}",
-                     "-" if k_csv is None else f"{k_csv:.4f}",
-                     "none" if kap is None else f"{kap:.10f}", resid, agree])
+                     stated_str(st_res), stated_str(st_csv),
+                     "none" if kap is None else f"{kap:.10f}", resid, "; ".join(verdict)])
     out.append(md_table(["case", "a", "E[M]", "E[log M]", "M_max", "kappa* results.md",
                          "kappa* csv", "kappa* recomputed", "closed-form residual",
-                         "recomputed vs csv"], rows))
+                         "recomputed vs stated"], rows))
+    out.append("")
+    out.append("A stated value is confirmed when the recomputed root rounds to it at the number "
+               "of decimals the source prints (`-` in a source is confirmed by `none`). "
+               "`missing` means the row or value could not be read from the file.")
     out.append("")
     summary["exact"] = exact
+    summary["not_confirmed"] = compare_exact(exact, csvd, resd)
 
     # ---- Section 2 ---------------------------------------------------------
     out.append("## 2. kappa*_emp: root of the sample mean of M^kappa over observed K")
@@ -414,7 +528,7 @@ def build_report(scale: float, extra_seeds: list[int]) -> tuple[str, dict]:
     out.append("")
     runs = {}
     rows = []
-    for label, r, gauge, mode, n, k_res, k_emp_res in CASES:
+    for label, r, gauge, mode, n, res_name in CASES:
         a = gauge_factor(r, gauge)
         c = csvd.get(label, {})
         k_emp_csv = csv_float(c, "kappa_star_emp")
@@ -442,6 +556,15 @@ def build_report(scale: float, extra_seeds: list[int]) -> tuple[str, dict]:
                          "recomputed vs exact", "steps inside a cycle"], rows))
     out.append("")
 
+    if summary["full"]:
+        for label, r, gauge, mode, n, res_name in CASES:
+            k_rep = summary["emp"][(label, 2026)][0]
+            for src, st in (("scan_results.csv", stated_csv(csvd, label, "kappa_star_emp")),
+                            ("results.md", resd[res_name]["kappa_emp"] if res_name in resd else "missing")):
+                msg = check_value(k_rep, st, src, "kappa*_emp (seed-2026 replay)", label)
+                summary.setdefault("emp_checks", []).append(msg)
+                if msg:
+                    summary["not_confirmed"].append(msg)
     out.append("Rows where kappa* exact is `none` but a small kappa*_emp appears (about 0.01) are "
                "runs whose sample E[log M] came out slightly negative although the exact value is "
                ">= 0; the sample root then exists and sits near 0.")
@@ -457,10 +580,25 @@ def build_report(scale: float, extra_seeds: list[int]) -> tuple[str, dict]:
     log_m5 = math.log(a5) - run5["K"] * LOG2
     k5_all = kappa_from_samples(log_m5)
     cap = run5["captured"]
-    out.append(f"results.md states kappa*_theory = 2.764 and kappa*_emp = 2.434, i.e. "
-               f"{100 * (2.434 - 2.764) / 2.764:+.2f}% (\"12% below theory\"). Recomputed here: exact "
-               f"{k5_exact:.4f}, replayed kappa*_emp {fmt(k5_all)}, i.e. {pct(k5_all, k5_exact)}. "
-               "The stated numbers are reproduced.")
+    res5 = resd.get("5x+1, SSI gauge", {})
+    st_th, st_emp = res5.get("kappa_th", "missing"), res5.get("kappa_emp", "missing")
+    if isinstance(st_th, tuple) and isinstance(st_emp, tuple):
+        both = (check_value(k5_exact, st_th, "results.md", "kappa*_theory", label5) is None
+                and (not summary["full"]
+                     or check_value(k5_all, st_emp, "results.md", "kappa*_emp", label5) is None))
+        out.append(f"results.md states kappa*_theory = {stated_str(st_th)} and kappa*_emp = "
+                   f"{stated_str(st_emp)}, i.e. {100 * (st_emp[0] - st_th[0]) / st_th[0]:+.2f}% "
+                   f"(\"12% below theory\"). Recomputed here: exact {k5_exact:.4f}, replayed "
+                   f"kappa*_emp {fmt(k5_all)}, i.e. {pct(k5_all, k5_exact)}. "
+                   + ("The stated numbers are reproduced." if both and summary["full"] else
+                      "The stated theory value is reproduced; the replay here runs at reduced "
+                      "sample size, so kappa*_emp is not comparable." if both else
+                      "The stated numbers are NOT confirmed by this run (see the summary)."))
+    else:
+        out.append("The 5x+1 SSI row of results.md could not be read (kappa*_theory: "
+                   f"{stated_str(st_th)}, kappa*_emp: {stated_str(st_emp)}), so its stated gap is "
+                   f"NOT confirmed. Recomputed here: exact {k5_exact:.4f}, replayed kappa*_emp "
+                   f"{fmt(k5_all)}, i.e. {pct(k5_all, k5_exact)}.")
     out.append("")
     if run5["cycle_events"]:
         idx, mval = run5["cycle_events"][0]
@@ -517,7 +655,7 @@ def build_report(scale: float, extra_seeds: list[int]) -> tuple[str, dict]:
                "the seed-2026 replay. Percentages are relative to the exact kappa* of section 1.")
     out.append("")
     rows = []
-    for label, r, gauge, mode, n, k_res, k_emp_res in CASES:
+    for label, r, gauge, mode, n, res_name in CASES:
         c = csvd.get(label, {})
         run = runs[label]
         kap = exact[label]
@@ -531,6 +669,13 @@ def build_report(scale: float, extra_seeds: list[int]) -> tuple[str, dict]:
                      "-" if p_csv is None else f"{p_csv:.4f}", fmt(p_re),
                      pct(p_re, kap) if kap else "-"])
         summary.setdefault("tail", {})[label] = (h_csv, h_re, p_csv, p_re)
+        if summary["full"]:
+            for key, val in (("Hill@0.02", h_re), ("pareto_alpha", p_re)):
+                msg = check_value(val, stated_csv(csvd, label, key), "scan_results.csv",
+                                  f"{key} (seed-2026 replay)", label)
+                summary.setdefault("tail_checks", {}).setdefault(key, []).append(msg)
+                if msg:
+                    summary["not_confirmed"].append(msg)
     out.append(md_table(["case", "kappa* exact", "Hill@0.02 csv", "Hill@0.02 replay",
                          "replay vs exact", "pareto_alpha csv", "pareto_alpha replay",
                          "replay vs exact"], rows))
@@ -617,21 +762,40 @@ def build_summary(summary: dict, csvd: dict) -> list[str]:
     s.append("Agreement:")
     s.append("")
     n_root = sum(1 for v in ex.values() if v is not None)
-    s.append(f"- Exact kappa*: all {len(ex)} cases agree with `scan_results.csv` to the 4 printed "
-             f"decimals and with results.md to its 3 ({n_root} cases with a positive root, "
-             f"{len(ex) - n_root} with none). Section 1.")
-    ok = []
-    for label in ex:
-        c = csv_float(csvd.get(label, {}), "kappa_star_emp")
-        r = emp.get((label, 2026), (None, 0.0))[0]
-        if c is not None and r is not None:
-            ok.append(abs(c - r) <= 5e-5 + 1e-12)
-    s.append(f"- kappa*_emp: the seed-2026 replay reproduces the csv value in {sum(ok)} of {len(ok)} "
-             "cases to 4 decimals. Section 2.")
-    okh = [abs(t[0] - t[1]) <= 5e-5 + 1e-12 for t in tail.values() if t[0] is not None and math.isfinite(t[1])]
-    okp = [abs(t[2] - t[3]) <= 5e-5 + 1e-12 for t in tail.values() if t[2] is not None and math.isfinite(t[3])]
-    s.append(f"- Tail fits: Hill@0.02 reproduced in {sum(okh)} of {len(okh)} cases and pareto_alpha in "
-             f"{sum(okp)} of {len(okp)} cases to 4 decimals. Section 3.")
+    bad = summary["not_confirmed"]
+    bad_exact = [m for m in bad if ": kappa*_theory in " in m]
+    n_cmp = 2 * len(ex)
+    if not bad_exact:
+        s.append(f"- Exact kappa*: {n_cmp} of {n_cmp} comparisons confirmed. All {len(ex)} cases agree "
+                 f"with `scan_results.csv` and with the table in `results.md`, each at the decimals "
+                 f"that source prints ({n_root} cases with a positive root, {len(ex) - n_root} with "
+                 "none). Both files were read at run time. Section 1.")
+    else:
+        s.append(f"- Exact kappa*: {n_cmp - len(bad_exact)} of {n_cmp} comparisons with "
+                 f"`scan_results.csv` and `results.md` confirmed; {len(bad_exact)} NOT CONFIRMED "
+                 "(listed below). Section 1.")
+    if summary["full"]:
+        ec = summary.get("emp_checks", [])
+        s.append(f"- kappa*_emp: the seed-2026 replay confirms {sum(m is None for m in ec)} of {len(ec)} "
+                 "stated entries (8 cases x csv and results.md; a case with no root is confirmed "
+                 "when the source states none). Section 2.")
+        tc = summary.get("tail_checks", {})
+        hc_, pc_ = tc.get("Hill@0.02", []), tc.get("pareto_alpha", [])
+        s.append(f"- Tail fits: the replay confirms Hill@0.02 in {sum(m is None for m in hc_)} of "
+                 f"{len(hc_)} cases and pareto_alpha in {sum(m is None for m in pc_)} of {len(pc_)} "
+                 "cases against the csv, at its 4 decimals (a case with no finite sample is "
+                 "confirmed when the csv field is empty or nan). Section 3.")
+    else:
+        s.append("- kappa*_emp and tail fits: not compared with the stated values in this run "
+                 "(reduced sample size; the replay only matches the scanner at full size).")
+    if bad:
+        s.append("")
+        s.append(f"NOT CONFIRMED ({len(bad)}):")
+        s.append("")
+        s.extend(f"- {m}" for m in bad)
+        s.append("")
+        s.append("Agreement, detail:")
+        s.append("")
     lab7 = "7x+1, SSI gauge"
     k7 = emp[(lab7, 2026)][0]
     others7 = [v[0] for (lab, sd), v in emp.items() if lab == lab7 and sd != 2026 and v[0]]
@@ -711,12 +875,21 @@ def main(argv=None) -> int:
                     help="additional seeds for the orbit runs (default: 2027 2028 2029)")
     ap.add_argument("--out", type=Path, default=REPO / "checks" / "verify_kappa_output.md",
                     help="where to write the markdown report (full runs only)")
+    ap.add_argument("--csv", type=Path, default=None,
+                    help="scan_results.csv to compare against (default: the tracked file)")
+    ap.add_argument("--results-md", type=Path, default=None,
+                    help="results.md to compare against (default: the tracked file)")
     args = ap.parse_args(argv)
     scale = 0.1 if args.quick else 1.0
-    report, _ = build_report(scale, list(args.extra_seeds))
+    report, summary = build_report(scale, list(args.extra_seeds), args.csv, args.results_md)
     sys.stdout.write(report)
     if not args.quick:
         args.out.write_text(report)
+    bad = summary["not_confirmed"]
+    if bad:
+        sys.stderr.write(f"verify_kappa: {len(bad)} stated value(s) NOT CONFIRMED:\n"
+                         + "".join(f"  - {m}\n" for m in bad))
+        return 1
     return 0
 
 
