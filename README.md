@@ -79,3 +79,44 @@ Suggested order:
 2. Extend the dependence test to longer horizons and block-preserving null models, since simple shuffle and i.i.d. empirical-$K$ controls do not yet separate from the true-order path.
 3. Re-estimate tails with larger samples or threshold-stability diagnostics for 5x+1 SSI.
 4. Test whether changing the additive driver $Q_n$ changes only pre-asymptotic shape or also distorts the inferred tail exponent.
+
+## Quickstart
+
+Added 2026-12-04. Everything below was run on Linux with Python 3.11.18 and the pinned versions in [requirements.txt](requirements.txt) (also on Python 3.13.18 with numpy 2.5.3 / scipy 1.18.1, same numbers). Commands are run from the repository root.
+
+```bash
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+python -m pip install -r requirements.txt
+
+python -m pytest -q                    # ~5 s   -> "22 passed"
+python checks/verify_kappa.py          # ~15 s  -> prints the report, rewrites checks/verify_kappa_output.md
+python rboi_kesten_scanner.py          # ~25 s  -> prints the scan, rewrites scan_results.csv, scan_results.txt, plots/*.png
+```
+
+Expected output of the scanner (first case; the full text is [scan_results.txt](scan_results.txt)):
+
+```text
+### canonical Collatz, SSI gauge
+RBOI scan: r=3, b=1, gauge=ssi, mode=rboi
+-----------------------------------------
+  theory:  E[M]=0.5000  E[logM]=-0.9808  M_max=0.7500  P(M>1)=0.0000  kappa*=none
+  empir.:  E[M]=0.4975  E[logM]=-0.9785  M_max=0.7500  P(M>1)=0.0000  kappa*=none  (n_K=270000)
+  ...
+  REGIME: pinned (Hill drift signals fake_pareto)
+```
+
+A rerun on 2026-12-04 produced `scan_results.csv` and `scan_results.txt` byte-identical to the tracked copies (`git diff --stat scan_results.csv scan_results.txt` is empty after the run). The PNG files in `plots/` are redrawn and can differ at byte level between matplotlib versions.
+
+Seeds. The scanner takes no command-line arguments. Every simulation function has a `seed` keyword that defaults to `2026` (`simulate_rboi`, `simulate_synthetic`, `scan_rboi`, `run_case_simulation`, `run_collatz_dependence_experiment`; the dependence test derives its other seeds as `seed+1`, `seed+100+i`, `seed+500+i`), and `main()` uses the defaults, so a plain run is deterministic. To use another seed, call the functions directly:
+
+```bash
+python -c "import rboi_kesten_scanner as s; print(s.format_result(s.scan_rboi(7, 1, gauge='ssi', mode='rboi', n_samples=400_000, seed=7)))"
+```
+
+`checks/verify_kappa.py` replays seed 2026 and takes `--extra-seeds` for further runs (default `2027 2028 2029`); `--quick` runs it at one tenth of the sample size without writing the output file. `representation_screener.py` has `--seed` on its `reparam` and `nulls` subcommands (default `20260608`); try `python representation_screener.py pslq --target "pi/4"`.
+
+Where to look next:
+
+- [STATUS.md](STATUS.md): each claim in `results.md` and `docs/` with its status (proved / theory / empirical / open) and the list of theory not yet in code.
+- [checks/verify_kappa_output.md](checks/verify_kappa_output.md): independent recomputation of the exponents and tail fits, with the numbers side by side.
+- [docs/Dictionary.md](docs/Dictionary.md): internal names mapped to standard names.
